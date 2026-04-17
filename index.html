@@ -856,9 +856,10 @@ function renderRecords() {
         </div>
       </div>
       ${r.audioData ? `
-      <div style="background:var(--primary-bg);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px">
+      <div style="background:var(--primary-bg);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <span style="font-size:13px;color:var(--primary);font-weight:700;flex-shrink:0">🎙️ 語音</span>
-        <audio controls src="${r.audioData}" style="flex:1;height:32px;min-width:0" preload="none"></audio>
+        <audio controls src="${r.audioData}" style="flex:1;height:32px;min-width:160px" preload="none"></audio>
+        <button onclick="downloadAudio(${r.origIdx})" style="background:var(--primary);color:#fff;border:none;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap">⬇️ 下載</button>
       </div>` : '<div style="font-size:12px;color:var(--text3)">（無語音紀錄）</div>'}
     </div>`).join("");
 }
@@ -867,6 +868,20 @@ function deleteRecord(idx) {
   records.splice(idx, 1);
   try { localStorage.setItem("mem_rec_v4", JSON.stringify(records)); } catch {}
   renderRecords();
+}
+function downloadAudio(idx) {
+  const rec = records[idx];
+  if (!rec || !rec.audioData) return;
+  const a = document.createElement("a");
+  a.href = rec.audioData;
+  // 檔名：姓名_課文_日期.webm
+  const safeName = rec.name.replace(/[\/\\:*?"<>|]/g, "");
+  const safeTitle = rec.title.replace(/[\/\\:*?"<>|]/g, "").substring(0, 20);
+  const safeDate = rec.date.replace(/[\/\\:*?"<>| ]/g, "-");
+  a.download = `${safeName}_${safeTitle}_${safeDate}.webm`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }
 
 // ══ INPUT ═════════════════════════════════════════════════════════
@@ -1023,10 +1038,12 @@ function toggleReciteMic() {
   if (S.reciteStatus==="listening") { S.recognition?.stop(); return; }
   if (S.reciteStatus!=="idle") return;
   const btn=document.getElementById("recite-mic-btn"), st=document.getElementById("recite-mic-status");
+
+  // Build speech recogniser first, but don't start yet
   const rec = makeSpeech(
     async t => {
       btn.textContent="⏳"; btn.classList.remove("listening"); st.textContent="儲存錄音中…";
-      await stopAudioRecording(); // wait for blob to be ready
+      await stopAudioRecording(); // wait for blob to be fully written
       const sb=document.getElementById("recite-spoken-box"); sb.style.display="block";
       sb.innerHTML=`<div class="spoken-label">你說的</div><div class="spoken-text">${t}</div>`;
       st.textContent="AI 批改中…";
@@ -1040,10 +1057,23 @@ function toggleReciteMic() {
     }
   );
   if (!rec) return;
+
   S.pendingAudioBlob = null;
-  startAudioRecording();
-  S.recognition=rec; rec.start(); S.reciteStatus="listening";
-  btn.classList.add("listening"); btn.textContent="⏹"; st.textContent="錄音中…請開始背誦";
+  S.recognition = rec;
+  S.reciteStatus = "listening";
+  btn.classList.add("listening"); btn.textContent="⏹"; st.textContent="麥克風準備中…";
+
+  // Start audio recording FIRST, then start speech recognition after mic is ready
+  startAudioRecording().then(ok => {
+    if (!ok) {
+      // Mic permission denied
+      S.reciteStatus="idle"; btn.classList.remove("listening"); btn.textContent="🎤";
+      st.textContent="無法取得麥克風權限";
+      return;
+    }
+    st.textContent="錄音中…請開始背誦";
+    rec.start();
+  });
 }
 async function doReciteGrade(attempt) { await showReciteResult(await grade(S.text, attempt)); }
 async function showReciteResult(result) {
