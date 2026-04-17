@@ -1044,6 +1044,8 @@ function toggleReciteMic() {
     async t => {
       btn.textContent="⏳"; btn.classList.remove("listening"); st.textContent="儲存錄音中…";
       await stopAudioRecording(); // wait for blob to be fully written
+      // Extra wait for mobile browsers (Android Chrome needs time to flush audio data)
+      await new Promise(r => setTimeout(r, 600));
       const sb=document.getElementById("recite-spoken-box"); sb.style.display="block";
       sb.innerHTML=`<div class="spoken-label">你說的</div><div class="spoken-text">${t}</div>`;
       st.textContent="AI 批改中…";
@@ -1298,6 +1300,8 @@ function stopAudioRecording() {
   return new Promise(resolve => {
     if (!mediaRecorder || mediaRecorder.state === "inactive") { resolve(); return; }
     audioStopResolve = resolve;
+    // Request any remaining buffered data before stopping
+    try { mediaRecorder.requestData(); } catch {}
     mediaRecorder.stop();
   });
 }
