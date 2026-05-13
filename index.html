@@ -192,6 +192,38 @@ select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rg
 }
 .text-card.fail-mode .mask-char { background: #fee2e2; border-bottom-color: var(--red); }
 
+/* ══ RUBY 注音 ═══════════════════════════════════════════════════ */
+/* 使用瀏覽器原生 ruby 渲染，不用 flex 模擬，確保注音正確顯示在漢字上方 */
+
+/* ruby 容器：inline-ruby 為標準值，讓 rt 自然浮到字上方 */
+.text-line ruby {
+  display: ruby;          /* 標準原生 ruby 排版 */
+  ruby-position: over;    /* 注音在漢字上方（台灣慣例） */
+  margin: 0 3px;          /* 每字左右各 3px 間距，避免注音重疊 */
+}
+/* 漢字本體：維持原字號 */
+.text-line ruby rb {
+  display: ruby-base;
+  font-size: 1em;
+}
+/* 注音文字：0.6 倍大小，藍色，置中，不換行 */
+.text-line ruby rt {
+  display: ruby-text;
+  font-size: 0.6em;          /* 0.6 倍縮小 */
+  color: var(--primary);     /* 藍色 */
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.2;
+  letter-spacing: 1px;       /* 注音符號間距，避免擠壓 */
+}
+/* 每行加足夠的 padding-top 讓注音不被截斷 */
+.text-line {
+  padding-top: 1.2em;        /* 比原來更大，確保多音節注音完整顯示 */
+  display: block;
+  line-height: 2.8;          /* 加大行距 */
+}
+
 /* ══ SPOKEN BOX ═══════════════════════════════════════════════════ */
 .spoken-box {
   display: none; background: #fffbeb; border: 1.5px solid #fde68a;
@@ -237,7 +269,7 @@ select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rg
 .round-hint { font-size: 13px; color: var(--text2); }
 
 /* ══ RECORDS ══════════════════════════════════════════════════════ */
-.rec-list { max-height: 500px; overflow-y: auto; margin-top: 12px; }
+.rec-list { max-height: 300px; overflow-y: auto; margin-top: 12px; }
 .rec-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 12px; margin-bottom: 7px; background: var(--surface); border: 1px solid var(--border); transition: background .2s; }
 .rec-item:hover { background: var(--primary-bg); }
 .rec-name { font-weight: 700; font-size: 14px; }
@@ -283,20 +315,8 @@ select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rg
 .chip-green { background: var(--green-bg); color: var(--green-d); }
 .chip-red { background: var(--red-bg); color: var(--red-d); }
 
-/* ══ AUDIO PLAYER ════════════════════════════════════════════════ */
-.audio-player { margin-top:8px; }
-.audio-play-btn {
-  background: var(--primary-bg); color: var(--primary);
-  border: 1.5px solid var(--primary); border-radius: 20px;
-  padding: 4px 12px; font-size: 12px; font-weight: 700;
-  cursor: pointer; transition: all .2s;
-}
-.audio-play-btn:hover { background: var(--primary); color: #fff; }
-.audio-play-btn.playing { background: var(--red-bg); color: var(--red); border-color: var(--red); }
-
-/* ══ PHOTO UPLOAD ════════════════════════════════════════════════ */
-#photo-drop-area:hover { border-color: var(--primary); background: var(--primary-bg); }
-#photo-drop-area.dragover { border-color: var(--primary); background: var(--primary-bg); transform: scale(1.01); } .mt12 { margin-top: 12px; } .mt16 { margin-top: 16px; } .mt20 { margin-top: 20px; }
+/* utils */
+.mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mt16 { margin-top: 16px; } .mt20 { margin-top: 20px; }
 .flex-row { display: flex; justify-content: space-between; align-items: center; }
 .text-center { text-align: center; }
 .text-muted { color: var(--text2); } .text-small { font-size: 13px; }
@@ -325,6 +345,26 @@ select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rg
     <button class="btn btn-outline" style="margin-top:8px" onclick="toggleRecords()">📋 查看我的紀錄</button>
   </div>
 
+  <!-- 快速換人區塊：有課文時才顯示 -->
+  <div id="quick-start-wrap" style="display:none;margin-top:16px">
+    <div style="background:var(--green-bg);border:1.5px solid #86efac;border-radius:20px;padding:20px 22px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="font-size:18px">📖</span>
+        <span style="font-weight:700;font-size:15px;color:var(--green-d)">目前課文</span>
+      </div>
+      <div id="quick-title-text" style="font-size:14px;color:var(--text2);margin-bottom:14px;padding-left:26px"></div>
+      <button class="btn btn-green" onclick="quickStart()" style="margin-top:0">
+        ⚡ 換人，直接開始背誦
+      </button>
+      <button class="btn btn-outline" onclick="showScreen('input')" style="margin-top:8px;font-size:14px">
+        🔄 更換課文
+      </button>
+      <button class="btn btn-outline" onclick="clearSavedText()" style="margin-top:6px;font-size:13px;color:var(--text3)">
+        🗑️ 清除已儲存課文
+      </button>
+    </div>
+  </div>
+
   <div id="records-panel" style="display:none" class="mt16">
     <div class="section-card">
       <div class="section-title">📊 背誦紀錄</div>
@@ -351,11 +391,10 @@ select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rg
 
   <div style="height:20px"></div>
 
-  <div class="tabs" style="flex-wrap:wrap;gap:4px">
-    <button class="tab active" id="tab-type" onclick="switchTab('type')">✏️ 打字</button>
-    <button class="tab" id="tab-voice" onclick="switchTab('voice')">🎤 語音</button>
-    <button class="tab" id="tab-photo" onclick="switchTab('photo')">📷 拍照</button>
-    <button class="tab" id="tab-poems" onclick="switchTab('poems')">📜 唐詩</button>
+  <div class="tabs">
+    <button class="tab active" id="tab-type" onclick="switchTab('type')">✏️ 打字輸入</button>
+    <button class="tab" id="tab-voice" onclick="switchTab('voice')">🎤 語音輸入</button>
+    <button class="tab" id="tab-poems" onclick="switchTab('poems')">📜 唐詩三百首</button>
   </div>
 
   <!-- type -->
@@ -365,6 +404,34 @@ select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rg
       <input type="text" id="text-title" placeholder="例如：第三課、靜夜思…" style="margin-bottom:14px">
       <div class="field-label">📝 課文內容</div>
       <textarea id="text-body" rows="6" placeholder="在這裡貼上或打入課文…"></textarea>
+
+      <!-- ▼ 功能2：拍照上傳（不做OCR，僅顯示預覽） ▼ -->
+      <div style="margin-top:14px">
+        <div class="field-label">📷 上傳課文圖片（選填）</div>
+        <!-- 隱藏的 file input，accept image/* 支援相機與圖庫 -->
+        <input type="file" id="photo-input" accept="image/*"
+               style="display:none" onchange="handlePhotoUpload(event)">
+        <!-- 點擊按鈕觸發 file input -->
+        <button type="button" id="photo-upload-btn" onclick="document.getElementById('photo-input').click()"
+                style="width:100%;padding:11px 16px;border:2px dashed var(--border);border-radius:var(--radius);
+                       background:#fafcff;color:var(--text2);font-family:'Noto Sans TC',sans-serif;
+                       font-size:14px;cursor:pointer;transition:border .2s,background .2s,color .2s;text-align:center">
+          📷 選擇圖片 / 拍照上傳
+        </button>
+        <!-- 圖片預覽，上傳後顯示 -->
+        <div id="photo-preview" style="display:none;margin-top:10px;text-align:center">
+          <img id="photo-preview-img" src="" alt="課文圖片"
+               style="max-width:100%;max-height:260px;border-radius:var(--radius);
+                      border:1.5px solid var(--border);box-shadow:var(--shadow)">
+          <button type="button" onclick="removePhoto()"
+                  style="display:block;margin:8px auto 0;padding:5px 14px;border:1px solid var(--border);
+                         border-radius:20px;background:#fff;color:var(--text2);font-size:12px;
+                         cursor:pointer;font-family:'Noto Sans TC',sans-serif">
+            ✕ 移除圖片
+          </button>
+        </div>
+      </div>
+      <!-- ▲ 功能2 結束 ▲ -->
     </div>
   </div>
 
@@ -378,45 +445,6 @@ select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rg
         <div class="mic-label" id="voice-status">點擊麥克風開始語音輸入</div>
       </div>
       <textarea id="voice-body" rows="4" placeholder="語音辨識結果會出現在這裡…"></textarea>
-    </div>
-  </div>
-
-  <!-- photo -->
-  <div id="panel-photo" style="display:none">
-    <div class="section-card">
-      <!-- API Key bar -->
-      <div id="apikey-bar" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;background:var(--primary-bg);border-radius:10px;padding:10px 14px;cursor:pointer" onclick="toggleApiKeyInput()">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span id="apikey-status-dot" style="width:10px;height:10px;border-radius:50%;background:var(--text3);display:inline-block"></span>
-          <span style="font-size:13px;font-weight:700;color:var(--primary)" id="apikey-bar-label">🔑 設定 Anthropic API Key</span>
-        </div>
-        <span id="apikey-chevron" style="color:var(--text3);font-size:12px">▼</span>
-      </div>
-      <div id="apikey-input-wrap" style="display:none;margin-bottom:14px">
-        <div style="font-size:12px;color:var(--text2);margin-bottom:8px;line-height:1.6">需要 <a href="https://console.anthropic.com/" target="_blank" style="color:var(--primary)">Anthropic API Key</a> 才能 AI 識字。Key 只存在本機瀏覽器，不會上傳。</div>
-        <div style="display:flex;gap:8px">
-          <input type="password" id="apikey-input" placeholder="sk-ant-..." style="flex:1;padding:10px 14px;border:2px solid var(--border);border-radius:var(--radius);font-family:monospace;font-size:13px;background:#fafcff;outline:none;transition:border .2s" oninput="onApiKeyInput()">
-          <button onclick="saveApiKey()" style="padding:10px 16px;background:var(--primary);color:#fff;border:none;border-radius:var(--radius);font-weight:700;cursor:pointer;font-size:13px;white-space:nowrap">儲存</button>
-        </div>
-        <div id="apikey-saved-msg" style="display:none;font-size:12px;color:var(--green-d);margin-top:6px">✅ 已儲存，下次自動載入</div>
-      </div>
-
-      <div class="field-label">📌 課文標題（選填）</div>
-      <input type="text" id="photo-title" placeholder="例如：第三課…" style="margin-bottom:14px">
-      <div class="field-label">📷 拍照或上傳課文圖片</div>
-      <div id="photo-drop-area" onclick="document.getElementById('photo-file-input').click()" style="border:2px dashed var(--border);border-radius:var(--radius);padding:24px;text-align:center;cursor:pointer;background:#fafcff;transition:all .2s;margin-bottom:12px">
-        <div style="font-size:36px;margin-bottom:8px">📸</div>
-        <div style="font-size:14px;color:var(--text2);font-weight:600">點擊拍照 / 上傳圖片</div>
-        <div style="font-size:12px;color:var(--text3);margin-top:4px">支援 JPG、PNG｜橫排直排均可</div>
-      </div>
-      <input type="file" id="photo-file-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoUpload(event)">
-      <div id="photo-preview-wrap" style="display:none;margin-bottom:12px">
-        <img id="photo-preview-img" style="width:100%;border-radius:10px;border:1px solid var(--border);max-height:220px;object-fit:contain;background:#f8f8f8">
-      </div>
-      <div id="photo-ocr-status" style="display:none;background:var(--surface2);border-radius:10px;padding:10px 14px;margin-bottom:10px">
-        <div id="photo-ocr-msg" style="text-align:center;font-size:14px;color:var(--text2);padding:4px 0">⏳ AI 識字中…</div>
-      </div>
-      <textarea id="photo-body" rows="5" placeholder="AI 識別的課文會出現在這裡，可手動修改…" style="display:none;margin-top:4px"></textarea>
     </div>
   </div>
 
@@ -473,9 +501,9 @@ select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rg
     <div id="follow-text"></div>
   </div>
 
-  <!-- spoken -->
+  <!-- spoken（只顯示狀態提示，不顯示辨識文字） -->
   <div class="spoken-box" id="follow-spoken">
-    <div class="spoken-label">你說的</div>
+    <div class="spoken-label">語音狀態</div>
     <div class="spoken-text" id="follow-spoken-text"></div>
   </div>
 
@@ -512,6 +540,18 @@ select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rg
     </div>
     <div class="spoken-box" id="recite-spoken-box"></div>
   </div>
+
+  <!-- ▼ 功能1：錄音下載按鈕（背誦完成後顯示） ▼ -->
+  <div id="recite-download-wrap" style="display:none;margin-top:10px;text-align:center">
+    <a id="recite-download-link" href="#" download="背誦錄音.webm"
+       style="display:inline-block;padding:10px 22px;border-radius:var(--radius);
+              border:1.5px solid var(--primary);background:var(--primary-bg);
+              color:var(--primary);font-size:14px;font-family:'Noto Sans TC',sans-serif;
+              font-weight:600;text-decoration:none;transition:background .2s">
+      ⬇️ 下載背誦錄音
+    </a>
+  </div>
+  <!-- ▲ 功能1 結束 ▲ -->
 
   <div id="recite-result" style="display:none;margin-top:16px"></div>
 </div>
@@ -745,8 +785,7 @@ const ROUNDS = [
 let S = {
   studentName:"", text:"", title:"",
   round:0, followStatus:"idle", reciteStatus:"idle",
-  inputTab:"type", reciteTab:"voice", recognition:null, voiceInputListening:false,
-  pendingAudioBlob: null
+  inputTab:"type", reciteTab:"voice", recognition:null, voiceInputListening:false
 };
 let records = [];
 try { records = JSON.parse(localStorage.getItem("mem_rec_v4") || "[]"); } catch {}
@@ -772,10 +811,25 @@ function maskSentence(s, pct) {
   for (let i = 0; i < toMask; i++) maskSet.add(ciIdx[Math.min(Math.floor(i * step + step/2), ciIdx.length-1)]);
   return chars.map((c,i) => maskSet.has(i) ? '<span class="mask-char"></span>' : esc(c)).join("");
 }
-function renderText(text, pct, fail=false) {
-  return splitSentences(text)
-    .map(s => `<span class="text-line${fail?" fail-line":""}">${maskSentence(s, pct)}</span>`)
-    .join("");
+/**
+ * 渲染課文（含注音 ruby + 遮字 + 可選失敗模式）
+ * @param {string} text  - 原文
+ * @param {number} pct   - 遮蓋比例 0~1
+ * @param {boolean} fail - 是否顯示紅色失敗樣式
+ * @param {boolean} showRuby - 是否顯示注音（預設 true）
+ */
+function renderText(text, pct, fail=false, showRuby=false) {
+  const sentences = splitSentences(text);
+  const total = sentences.length;
+  return sentences.map((s, idx) => {
+    // 先產生遮字 HTML
+    let html = maskSentence(s, pct);
+    // 若啟用注音，把純漢字（非 span 內）加上 ruby
+    if (showRuby) html = addRubyToHtml(html);
+    // 句號進度標示（右側小字）
+    const progress = `<span style="font-size:0.45em;color:var(--text3);vertical-align:super;margin-left:4px;font-weight:400;">${idx+1}/${total}</span>`;
+    return `<span class="text-line${fail?" fail-line":""}">${html}${progress}</span>`;
+  }).join("");
 }
 function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
@@ -785,13 +839,8 @@ function showScreen(id) {
   document.getElementById("screen-" + id).classList.add("active");
   window.scrollTo(0, 0);
 }
-async function saveRecord(score, passed) {
-  let audioData = null;
-  if (S.pendingAudioBlob && S.pendingAudioBlob.size > 0) {
-    try { audioData = await blobToBase64(S.pendingAudioBlob); } catch {}
-  }
-  S.pendingAudioBlob = null;
-  records.push({ name: S.studentName, title: S.title, score, passed, date: new Date().toLocaleString("zh-TW", {hour12:false}), audioData });
+function saveRecord(score, passed) {
+  records.push({ name: S.studentName, title: S.title, score, passed, date: new Date().toLocaleString("zh-TW", {hour12:false}) });
   try { localStorage.setItem("mem_rec_v4", JSON.stringify(records)); } catch {}
 }
 
@@ -812,13 +861,187 @@ async function grade(original, attempt) {
   };
 }
 
+// ══ 注音對照表（常用漢字 → ㄅㄆㄇ）════════════════════════════════
+// 收錄唐詩三百首常用字，查無對照則不加注音
+const ZHUYIN = {
+  "床":"ㄔㄨㄤˊ","前":"ㄑㄧㄢˊ","明":"ㄇㄧㄥˊ","月":"ㄩㄝˋ","光":"ㄍㄨㄤ",
+  "疑":"ㄧˊ","是":"ㄕˋ","地":"ㄉㄧˋ","上":"ㄕㄤˋ","霜":"ㄕㄨㄤ",
+  "舉":"ㄐㄩˇ","頭":"ㄊㄡˊ","望":"ㄨㄤˋ","低":"ㄉㄧ","思":"ㄙ",
+  "故":"ㄍㄨˋ","鄉":"ㄒㄧㄤ","春":"ㄔㄨㄣ","眠":"ㄇㄧㄢˊ","不":"ㄅㄨˋ",
+  "覺":"ㄐㄩㄝˊ","曉":"ㄒㄧㄠˇ","處":"ㄔㄨˋ","聞":"ㄨㄣˊ","啼":"ㄊㄧˊ",
+  "鳥":"ㄋㄧㄠˇ","夜":"ㄧㄝˋ","來":"ㄌㄞˊ","風":"ㄈㄥ","雨":"ㄩˇ",
+  "聲":"ㄕㄥ","花":"ㄏㄨㄚ","落":"ㄌㄨㄛˋ","知":"ㄓ","多":"ㄉㄨㄛ",
+  "少":"ㄕㄠˇ","白":"ㄅㄞˊ","日":"ㄖˋ","依":"ㄧ","山":"ㄕㄢ",
+  "盡":"ㄐㄧㄣˋ","黃":"ㄏㄨㄤˊ","河":"ㄏㄜˊ","入":"ㄖㄨˋ","海":"ㄏㄞˇ",
+  "流":"ㄌㄧㄡˊ","欲":"ㄩˋ","窮":"ㄑㄩㄥˊ","千":"ㄑㄧㄢ","里":"ㄌㄧˇ",
+  "目":"ㄇㄨˋ","更":"ㄍㄥˋ","層":"ㄘㄥˊ","樓":"ㄌㄡˊ","紅":"ㄏㄨㄥˊ",
+  "豆":"ㄉㄡˋ","生":"ㄕㄥ","南":"ㄋㄢˊ","國":"ㄍㄨㄛˊ","發":"ㄈㄚ",
+  "幾":"ㄐㄧˇ","枝":"ㄓ","願":"ㄩㄢˋ","君":"ㄐㄩㄣ","採":"ㄘㄞˇ",
+  "擷":"ㄒㄧㄝˊ","此":"ㄘˇ","物":"ㄨˋ","最":"ㄗㄨㄟˋ","相":"ㄒㄧㄤ",
+  "慈":"ㄘˊ","母":"ㄇㄨˇ","手":"ㄕㄡˇ","中":"ㄓㄨㄥ","線":"ㄒㄧㄢˋ",
+  "遊":"ㄧㄡˊ","子":"ㄗˇ","身":"ㄕㄣ","衣":"ㄧ","臨":"ㄌㄧㄣˊ",
+  "行":"ㄒㄧㄥˊ","密":"ㄇㄧˋ","縫":"ㄈㄥˊ","意":"ㄧˋ","恐":"ㄎㄨㄥˇ",
+  "遲":"ㄔˊ","歸":"ㄍㄨㄟ","誰":"ㄕㄨㄟˊ","言":"ㄧㄢˊ","寸":"ㄘㄨㄣˋ",
+  "草":"ㄘㄠˇ","心":"ㄒㄧㄣ","報":"ㄅㄠˋ","得":"ㄉㄜˊ","三":"ㄙㄢ",
+  "暉":"ㄏㄨㄟ","鋤":"ㄔㄨˊ","禾":"ㄏㄜˊ","當":"ㄉㄤ","午":"ㄨˇ",
+  "汗":"ㄏㄢˋ","滴":"ㄉㄧ","下":"ㄒㄧㄚˋ","土":"ㄊㄨˇ","盤":"ㄆㄢˊ",
+  "飧":"ㄙㄨㄣ","粒":"ㄌㄧˋ","皆":"ㄐㄧㄝ","辛":"ㄒㄧㄣ","苦":"ㄎㄨˇ",
+  "千":"ㄑㄧㄢ","鳥":"ㄋㄧㄠˇ","飛":"ㄈㄟ","絕":"ㄐㄩㄝˊ","萬":"ㄨㄢˋ",
+  "徑":"ㄐㄧㄥˋ","人":"ㄖㄣˊ","蹤":"ㄗㄨㄥ","滅":"ㄇㄧㄝˋ","孤":"ㄍㄨ",
+  "舟":"ㄓㄡ","蓑":"ㄙㄨㄛ","笠":"ㄌㄧˋ","翁":"ㄨㄥ","獨":"ㄉㄨˊ",
+  "釣":"ㄉㄧㄠˋ","寒":"ㄏㄢˊ","江":"ㄐㄧㄤ","雪":"ㄒㄩㄝˇ","月":"ㄩㄝˋ",
+  "烏":"ㄨ","滿":"ㄇㄢˇ","天":"ㄊㄧㄢ","楓":"ㄈㄥ","漁":"ㄩˊ",
+  "火":"ㄏㄨㄛˇ","對":"ㄉㄨㄟˋ","愁":"ㄔㄡˊ","姑":"ㄍㄨ","蘇":"ㄙㄨ",
+  "城":"ㄔㄥˊ","外":"ㄨㄞˋ","半":"ㄅㄢˋ","鐘":"ㄓㄨㄥ","客":"ㄎㄜˋ",
+  "船":"ㄔㄨㄢˊ","空":"ㄎㄨㄥ","見":"ㄐㄧㄢˋ","語":"ㄩˇ","響":"ㄒㄧㄤˇ",
+  "返":"ㄈㄢˇ","景":"ㄐㄧㄥˇ","深":"ㄕㄣ","林":"ㄌㄧㄣˊ","復":"ㄈㄨˋ",
+  "照":"ㄓㄠˋ","青":"ㄑㄧㄥ","苔":"ㄊㄞˊ","坐":"ㄗㄨㄛˋ","幽":"ㄧㄡ",
+  "篁":"ㄏㄨㄤˊ","彈":"ㄊㄢˊ","琴":"ㄑㄧㄣˊ","嘯":"ㄒㄧㄠˋ","長":"ㄔㄤˊ",
+  "海":"ㄏㄞˇ","內":"ㄋㄟˋ","存":"ㄘㄨㄣˊ","己":"ㄐㄧˇ","涯":"ㄧㄚˊ",
+  "若":"ㄖㄨㄛˋ","比":"ㄅㄧˇ","鄰":"ㄌㄧㄣˊ","無":"ㄨˊ","為":"ㄨㄟˊ",
+  "岐":"ㄑㄧˊ","路":"ㄌㄨˋ","兒":"ㄦˊ","女":"ㄋㄩˇ","共":"ㄍㄨㄥˋ",
+  "沾":"ㄓㄢ","巾":"ㄐㄧㄣ","大":"ㄉㄚˋ","漠":"ㄇㄛˋ","孤":"ㄍㄨ",
+  "煙":"ㄧㄢ","直":"ㄓˊ","圓":"ㄩㄢˊ","水":"ㄕㄨㄟˇ","時":"ㄕˊ",
+  "年":"ㄋㄧㄢˊ","雲":"ㄩㄣˊ","樹":"ㄕㄨˋ","鄉":"ㄒㄧㄤ","書":"ㄕㄨ",
+  "達":"ㄉㄚˊ","雁":"ㄧㄢˋ","邊":"ㄅㄧㄢ","桃":"ㄊㄠˊ","李":"ㄌㄧˇ",
+  "碧":"ㄅㄧˋ","玉":"ㄩˋ","成":"ㄔㄥˊ","高":"ㄍㄠ","條":"ㄊㄧㄠˊ",
+  "絲":"ㄙ","絛":"ㄊㄠ","細":"ㄒㄧˋ","葉":"ㄧㄝˋ","裁":"ㄘㄞˊ",
+  "剪":"ㄐㄧㄢˇ","刀":"ㄉㄠ","國":"ㄍㄨㄛˊ","破":"ㄆㄛˋ","城":"ㄔㄥˊ",
+  "深":"ㄕㄣ","感":"ㄍㄢˇ","花":"ㄏㄨㄚ","淚":"ㄌㄟˋ","恨":"ㄏㄣˋ",
+  "別":"ㄅㄧㄝˊ","驚":"ㄐㄧㄥ","烽":"ㄈㄥ","連":"ㄌㄧㄢˊ","家":"ㄐㄧㄚ",
+  "抵":"ㄉㄧˇ","金":"ㄐㄧㄣ","頭":"ㄊㄡˊ","搔":"ㄙㄠ","短":"ㄉㄨㄢˇ",
+  "渾":"ㄏㄨㄣˊ","勝":"ㄕㄥˋ","簪":"ㄗㄢ","兩":"ㄌㄧㄤˇ","個":"ㄍㄜˋ",
+  "鸝":"ㄌㄧˊ","鳴":"ㄇㄧㄥˊ","翠":"ㄘㄨㄟˋ","柳":"ㄌㄧㄡˇ","白":"ㄅㄞˊ",
+  "鷺":"ㄌㄨˋ","窗":"ㄔㄨㄤ","含":"ㄏㄢˊ","西":"ㄒㄧ","嶺":"ㄌㄧㄥˇ",
+  "秋":"ㄑㄧㄡ","門":"ㄇㄣˊ","泊":"ㄅㄛˊ","東":"ㄉㄨㄥ","吳":"ㄨˊ",
+  "萬":"ㄨㄢˋ","朝":"ㄔㄠˊ","辭":"ㄘˊ","彩":"ㄘㄞˇ","間":"ㄐㄧㄢ",
+  "陵":"ㄌㄧㄥˊ","還":"ㄏㄨㄢˊ","岸":"ㄢˋ","猿":"ㄩㄢˊ","住":"ㄓㄨˋ",
+  "輕":"ㄑㄧㄥ","已":"ㄧˇ","過":"ㄍㄨㄛˋ","重":"ㄓㄨㄥˋ","煙":"ㄧㄢ",
+  "三":"ㄙㄢ","下":"ㄒㄧㄚˋ","揚":"ㄧㄤˊ","州":"ㄓㄡ","帆":"ㄈㄢ",
+  "影":"ㄧㄥˇ","碧":"ㄅㄧˋ","空":"ㄎㄨㄥ","唯":"ㄨㄟˊ","天":"ㄊㄧㄢ",
+  "際":"ㄐㄧˋ","問":"ㄨㄣˋ","平":"ㄆㄧㄥˊ","潮":"ㄔㄠˊ","正":"ㄓㄥˋ",
+  "懸":"ㄒㄩㄢˊ","殘":"ㄘㄢˊ","江":"ㄐㄧㄤ","春":"ㄔㄨㄣ","舊":"ㄐㄧㄡˋ",
+  "鵝":"ㄜˊ","曲":"ㄑㄩ","項":"ㄒㄧㄤˋ","向":"ㄒㄧㄤˋ","歌":"ㄍㄜ",
+  "毛":"ㄇㄠˊ","浮":"ㄈㄡˊ","綠":"ㄌㄩˋ","掌":"ㄓㄤˇ","撥":"ㄅㄛ",
+  "清":"ㄑㄧㄥ","波":"ㄅㄛ","好":"ㄏㄠˇ","雨":"ㄩˇ","知":"ㄓ",
+  "節":"ㄐㄧㄝˊ","隨":"ㄙㄨㄟˊ","潛":"ㄑㄧㄢˊ","潤":"ㄖㄨㄣˋ","細":"ㄒㄧˋ",
+  "野":"ㄧㄝˇ","俱":"ㄐㄩˋ","黑":"ㄏㄟ","船":"ㄔㄨㄢˊ","火":"ㄏㄨㄛˇ",
+  "獨":"ㄉㄨˊ","看":"ㄎㄢˋ","紅":"ㄏㄨㄥˊ","濕":"ㄕ","重":"ㄔㄨㄥˊ",
+  "錦":"ㄐㄧㄣˇ","官":"ㄍㄨㄢ","岱":"ㄉㄞˋ","宗":"ㄗㄨㄥ","夫":"ㄈㄨ",
+  "如":"ㄖㄨˊ","何":"ㄏㄜˊ","齊":"ㄑㄧˊ","魯":"ㄌㄨˇ","未":"ㄨㄟˋ",
+  "了":"ㄌㄧㄠˇ","造":"ㄗㄠˋ","化":"ㄏㄨㄚˋ","鍾":"ㄓㄨㄥ","神":"ㄕㄣˊ",
+  "秀":"ㄒㄧㄡˋ","陰":"ㄧㄣ","陽":"ㄧㄤˊ","割":"ㄍㄜ","昏":"ㄏㄨㄣ",
+  "蕩":"ㄉㄤˋ","胸":"ㄒㄧㄨㄥ","曾":"ㄘㄥˊ","決":"ㄐㄩㄝˊ","眥":"ㄗˋ",
+  "凌":"ㄌㄧㄥˊ","絕":"ㄐㄩㄝˊ","頂":"ㄉㄧㄥˇ","覽":"ㄌㄢˇ","衆":"ㄓㄨㄥˋ",
+  "小":"ㄒㄧㄠˇ","故":"ㄍㄨˋ","人":"ㄖㄣˊ","西":"ㄒㄧ","辭":"ㄘˊ",
+
+  // 補充常用字注音
+  "渭":"ㄨㄟˋ",  "浥":"ㄧˋ",  "塵":"ㄔㄣˊ",  "舍":"ㄕㄜˋ",  "勸":"ㄑㄩㄢˋ",  "杯":"ㄅㄟ",  "酒":"ㄐㄧㄡˇ",  "關":"ㄍㄨㄢ",  "新":"ㄒㄧㄣ",  "色":"ㄙㄜˋ",  "出":"ㄔㄨ",  "音":"ㄧㄣ",  "斷":"ㄉㄨㄢˋ",  "經":"ㄐㄧㄥ",  "冬":"ㄉㄨㄥ",  "歷":"ㄌㄧˋ",  "近":"ㄐㄧㄣˋ",  "情":"ㄑㄧㄥˊ",  "怯":"ㄑㄧㄝˋ",  "敢":"ㄍㄢˇ",  "初":"ㄔㄨ",  "移":"ㄧˊ",  "暮":"ㄇㄨˋ",  "曠":"ㄎㄨㄤˋ",
+};
+
+/**
+ * 將漢字轉成帶注音的 ruby HTML
+ * @param {string} char - 單一漢字
+ * @returns {string} - ruby HTML 或原字
+ */
+function toRuby(char) {
+  const zhuyin = ZHUYIN[char];
+  if (!zhuyin) return char; // 查無注音就直接顯示
+  return `<ruby><rb>${char}</rb><rt>${zhuyin}</rt></ruby>`;
+}
+
+/**
+ * 將一句文字轉成帶注音的 HTML（遮字版）
+ * @param {string} html - 已含 mask-char span 的 HTML 字串
+ * @returns {string} - 加上 ruby 的 HTML
+ */
+function addRubyToHtml(html) {
+  // 把純漢字（不在 HTML 標籤內）換成 ruby 標記
+  return html.replace(/(?![^<]*>)([一-鿿])/g, (_, char) => toRuby(char));
+}
+
 // ══ SPEECH ════════════════════════════════════════════════════════
+// 相容版：自動偵測裝置，支援 Chrome（電腦）/ Safari（iPhone/iPad）
 function makeSpeech(onResult, onEnd) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { alert("請使用 Chrome 瀏覽器以支援語音功能"); return null; }
-  const r = new SR(); r.lang="zh-TW"; r.continuous=false; r.interimResults=false;
-  r.onresult = e => onResult(Array.from(e.results).map(x=>x[0].transcript).join(""));
-  r.onerror = () => onEnd(); r.onend = () => onEnd();
+  if (!SR) {
+    alert("請使用 Chrome（電腦）或 Safari（iPhone/iPad）以支援語音功能");
+    return null;
+  }
+
+  // 偵測是否為 iOS（iPhone / iPad）
+  // iOS Safari 不支援 continuous=true，需要用重啟方式模擬
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  const r = new SR();
+  r.lang = "zh-TW";
+  r.continuous     = isIOS ? false : true;  // iOS 不支援 continuous
+  r.interimResults = isIOS ? false : true;  // iOS 不支援 interimResults
+
+  let finalText   = "";       // 累積所有辨識文字
+  let silenceTimer = null;    // 靜音自動停止計時器
+  let manualStop  = false;    // 是否為手動停止（按「我念完了」）
+  let restarting  = false;    // 是否正在重啟中（iOS 用）
+
+  const SILENCE_MS = 300000;  // 5 分鐘靜音後才自動停止（讓學生念完整篇）
+
+  // 重設靜音計時器
+  function resetSilenceTimer() {
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => { r.stop(); }, SILENCE_MS);
+  }
+
+  r.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) {
+        finalText += e.results[i][0].transcript;
+      } else {
+        interim += e.results[i][0].transcript;
+      }
+    }
+    resetSilenceTimer();
+    if (typeof r._onInterim === "function") {
+      r._onInterim(finalText + interim);
+    }
+  };
+
+  r.onerror = e => {
+    // network / no-speech 錯誤在 iOS 很常見，忽略並繼續
+    if (e.error === "no-speech" || e.error === "network") return;
+    clearTimeout(silenceTimer);
+    onEnd(finalText);
+  };
+
+  r.onend = () => {
+    // 手動停止 → 交出結果
+    if (manualStop) {
+      clearTimeout(silenceTimer);
+      onResult(finalText || "");
+      return;
+    }
+    // iOS 模式：自動重啟，模擬 continuous
+    if (isIOS && !manualStop && restarting) {
+      try { r.start(); } catch(e) {}
+      return;
+    }
+    // 電腦 Chrome：正常結束 → 交出結果
+    clearTimeout(silenceTimer);
+    onResult(finalText || "");
+  };
+
+  // 讓外部可以呼叫手動停止
+  r._stop = () => {
+    manualStop = true;
+    restarting = false;
+    clearTimeout(silenceTimer);
+    r.stop();
+  };
+
+  // iOS 啟動時設旗標
+  if (isIOS) restarting = true;
+
   return r;
 }
 
@@ -838,55 +1061,24 @@ function toggleRecords() {
 function renderRecords() {
   const f = document.getElementById("filter-name").value.trim();
   const list = document.getElementById("records-list");
-  const allRev = records.slice().reverse();
-  const data = (f ? allRev.filter(r=>r.name.includes(f)) : allRev)
-    .map((r, i) => ({ ...r, origIdx: records.length - 1 - i }));
+  const data = (f ? records.filter(r=>r.name.includes(f)) : records).slice().reverse();
   if (!data.length) { list.innerHTML = '<div class="text-center text-muted text-small" style="padding:20px">還沒有紀錄，快去練習！</div>'; return; }
   list.innerHTML = data.map(r => `
-    <div class="rec-item" style="flex-direction:column;align-items:stretch;gap:8px">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start">
-        <div>
-          <div class="rec-name">${r.name}</div>
-          <div class="rec-title">${r.title}</div>
-          <div class="rec-date" style="text-align:left;margin-top:3px">${r.date}</div>
-        </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-          <div class="rec-score" style="color:${r.passed?"var(--green-d)":"var(--red-d)"}">${r.score}分 ${r.passed?"✅":"❌"}</div>
-          <button onclick="deleteRecord(${r.origIdx})" style="background:none;border:none;cursor:pointer;font-size:14px;color:var(--text3);padding:0" title="刪除">🗑️</button>
-        </div>
+    <div class="rec-item">
+      <div>
+        <div class="rec-name">${r.name}</div>
+        <div class="rec-title">${r.title}</div>
       </div>
-      ${r.audioData ? `
-      <div style="background:var(--primary-bg);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span style="font-size:13px;color:var(--primary);font-weight:700;flex-shrink:0">🎙️ 語音</span>
-        <audio controls src="${r.audioData}" style="flex:1;height:32px;min-width:160px" preload="none"></audio>
-        <button onclick="downloadAudio(${r.origIdx})" style="background:var(--primary);color:#fff;border:none;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap">⬇️ 下載</button>
-      </div>` : '<div style="font-size:12px;color:var(--text3)">（無語音紀錄）</div>'}
+      <div style="text-align:right">
+        <div class="rec-score" style="color:${r.passed?"var(--green-d)":"var(--red-d)"}">${r.score}分 ${r.passed?"✅":"❌"}</div>
+        <div class="rec-date">${r.date}</div>
+      </div>
     </div>`).join("");
-}
-function deleteRecord(idx) {
-  if (!confirm("確定要刪除這筆紀錄？")) return;
-  records.splice(idx, 1);
-  try { localStorage.setItem("mem_rec_v4", JSON.stringify(records)); } catch {}
-  renderRecords();
-}
-function downloadAudio(idx) {
-  const rec = records[idx];
-  if (!rec || !rec.audioData) return;
-  const a = document.createElement("a");
-  a.href = rec.audioData;
-  // 檔名：姓名_課文_日期.webm
-  const safeName = rec.name.replace(/[\/\\:*?"<>|]/g, "");
-  const safeTitle = rec.title.replace(/[\/\\:*?"<>|]/g, "").substring(0, 20);
-  const safeDate = rec.date.replace(/[\/\\:*?"<>| ]/g, "-");
-  a.download = `${safeName}_${safeTitle}_${safeDate}.webm`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
 }
 
 // ══ INPUT ═════════════════════════════════════════════════════════
 function switchTab(tab) {
-  ["type","voice","photo","poems"].forEach(t => {
+  ["type","voice","poems"].forEach(t => {
     document.getElementById("tab-"+t).classList.toggle("active", t===tab);
     document.getElementById("panel-"+t).style.display = t===tab ? "block" : "none";
   });
@@ -939,7 +1131,6 @@ function confirmText() {
   let text="", title="";
   if (S.inputTab==="type") { text=document.getElementById("text-body").value.trim(); title=document.getElementById("text-title").value.trim(); }
   else if (S.inputTab==="voice") { text=document.getElementById("voice-body").value.trim(); title=document.getElementById("voice-title").value.trim(); }
-  else if (S.inputTab==="photo") { text=document.getElementById("photo-body").value.trim(); title=document.getElementById("photo-title").value.trim(); }
   else {
     const i = document.getElementById("poem-grid").dataset.sel;
     if (i===undefined) { alert("請先選擇一首詩！"); return; }
@@ -947,6 +1138,11 @@ function confirmText() {
   }
   if (text.length < 4) { alert("課文至少需要4個字哦！"); return; }
   S.text=text; S.title=title||"課文"; S.round=0;
+  // 儲存課文到 localStorage，下次開啟自動恢復
+  try {
+    localStorage.setItem("saved_text",  S.text);
+    localStorage.setItem("saved_title", S.title);
+  } catch(e) {}
   initFollow(); showScreen("follow");
 }
 
@@ -981,18 +1177,58 @@ async function followMic() {
   S.followStatus = "listening";
   const btn = document.getElementById("follow-mic-btn"), lbl = document.getElementById("follow-mic-lbl");
   btn.classList.add("listening"); btn.textContent="⏹"; lbl.textContent="錄音中…請開始朗讀";
+
+  // 顯示語音狀態提示（不顯示辨識文字）
+  const spokenBox  = document.getElementById("follow-spoken");
+  const spokenText = document.getElementById("follow-spoken-text");
+  spokenBox.style.display = "block";
+  spokenText.textContent  = "";  // 不顯示任何辨識文字
+
   const rec = makeSpeech(
+    // onResult：最終結果（靜音超時或手動停止後觸發）
     async spoken => {
-      S.followStatus="checking"; btn.textContent="⏳"; btn.classList.remove("listening"); lbl.textContent="AI 批改中…";
-      document.getElementById("follow-spoken").style.display="block";
-      document.getElementById("follow-spoken-text").textContent=spoken;
+      S.followStatus="checking";
+      btn.textContent="⏳"; btn.classList.remove("listening"); lbl.textContent="批改中…";
+      // 隱藏手動停止按鈕
+      const stopBtn = document.getElementById("follow-stop-btn");
+      if (stopBtn) stopBtn.style.display = "none";
+      // 不顯示辨識文字，改為固定提示訊息
+      spokenText.textContent = "朗讀完成 ✓";
       const result = await grade(S.text, spoken);
       showFollowResult(result);
     },
-    () => { if(S.followStatus==="listening"){ S.followStatus="idle"; btn.classList.remove("listening"); btn.textContent="🎤"; lbl.textContent="點擊重新朗讀"; } }
+    // onEnd：辨識結束（異常情況）
+    () => {
+      if (S.followStatus==="listening") {
+        S.followStatus="idle";
+        btn.classList.remove("listening"); btn.textContent="🎤"; lbl.textContent="點擊重新朗讀";
+        const stopBtn = document.getElementById("follow-stop-btn");
+        if (stopBtn) stopBtn.style.display = "none";
+      }
+    }
   );
   if (!rec) { S.followStatus="idle"; return; }
-  S.recognition=rec; rec.start();
+
+  // 即時文字回調（不顯示辨識內容，僅保留評分用途）
+  rec._onInterim = (_t) => { /* 不顯示即時文字 */ };
+
+  S.recognition = rec; rec.start();
+
+  // 新增「手動停止」按鈕（讓學生念完自己按）
+  const ctrl = document.getElementById("follow-controls");
+  ctrl.innerHTML = `
+    <button id="follow-stop-btn" class="btn btn-red mt12" onclick="manualStopFollow()">
+      ⏹ 我念完了（停止錄音）
+    </button>`;
+}
+
+/** 手動停止跟讀語音辨識 */
+function manualStopFollow() {
+  if (S.recognition) {
+    // 優先用 _stop()（標記為手動停止，不觸發重啟）
+    if (typeof S.recognition._stop === "function") S.recognition._stop();
+    else S.recognition.stop();
+  }
 }
 function showFollowResult(result) {
   const pass = result.passed;
@@ -1034,53 +1270,110 @@ function initRecite() {
   if(btn){btn.classList.remove("listening");btn.textContent="🎤";}
   document.getElementById("recite-mic-status").textContent="點擊開始語音背誦";
 }
+// ── 功能1：MediaRecorder 錄音相關變數 ──
+let mediaRecorder = null;   // MediaRecorder 實例
+let audioChunks   = [];     // 儲存錄音片段
+
+/** 啟動 MediaRecorder（同時進行語音辨識與錄音） */
+async function startMediaRecorder() {
+  try {
+    // 取得麥克風權限
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    // 每次有音訊資料時存入 audioChunks
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.start();
+  } catch (err) {
+    console.warn("MediaRecorder 無法啟動：", err);
+    mediaRecorder = null;
+  }
+}
+
+/** 停止 MediaRecorder 並下載 .webm 檔 */
+function stopMediaRecorderAndDownload() {
+  if (!mediaRecorder || mediaRecorder.state === "inactive") return;
+  mediaRecorder.onstop = () => {
+    // 合併所有音訊片段為一個 Blob
+    const blob = new Blob(audioChunks, { type: "audio/webm" });
+    const url  = URL.createObjectURL(blob);
+    // 顯示下載按鈕並設定連結
+    const wrap = document.getElementById("recite-download-wrap");
+    const link = document.getElementById("recite-download-link");
+    link.href = url;
+    wrap.style.display = "block";
+    // 停止所有音軌以釋放麥克風
+    mediaRecorder.stream.getTracks().forEach(t => t.stop());
+    mediaRecorder = null;
+  };
+  mediaRecorder.stop();
+}
+
 function toggleReciteMic() {
   if (S.reciteStatus==="listening") { S.recognition?.stop(); return; }
   if (S.reciteStatus!=="idle") return;
   const btn=document.getElementById("recite-mic-btn"), st=document.getElementById("recite-mic-status");
 
-  // Build speech recogniser first, but don't start yet
+  // 每次開始前隱藏舊的下載按鈕 & 結果
+  document.getElementById("recite-download-wrap").style.display = "none";
+  document.getElementById("recite-result").style.display = "none";
+
+  // 顯示語音狀態提示（不顯示辨識文字）
+  const sb = document.getElementById("recite-spoken-box");
+  sb.style.display = "block";
+  sb.innerHTML = `<div class="spoken-label">語音狀態</div><div class="spoken-text" id="recite-interim-text">🎙️ 系統已接收語音，請繼續背誦…</div>`;
+
   const rec = makeSpeech(
+    // onResult：最終結果
     async t => {
-      btn.textContent="⏳"; btn.classList.remove("listening"); st.textContent="儲存錄音中…";
-      await stopAudioRecording(); // wait for blob to be fully written
-      // Extra wait for mobile browsers (Android Chrome needs time to flush audio data)
-      await new Promise(r => setTimeout(r, 600));
-      const sb=document.getElementById("recite-spoken-box"); sb.style.display="block";
-      sb.innerHTML=`<div class="spoken-label">你說的</div><div class="spoken-text">${t}</div>`;
-      st.textContent="AI 批改中…";
+      stopMediaRecorderAndDownload();
+      // 隱藏手動停止按鈕
+      const stopBtn = document.getElementById("recite-stop-btn");
+      if (stopBtn) stopBtn.remove();
+      // 不顯示辨識文字，改為固定的完成提示
+      sb.innerHTML = `<div class="spoken-label">語音狀態</div><div class="spoken-text">✅ 系統已接收語音</div>`;
+      btn.textContent="⏳"; btn.classList.remove("listening"); st.textContent="批改中…";
       S.reciteStatus="grading"; await doReciteGrade(t);
     },
-    async () => {
-      if(S.reciteStatus==="listening"){
-        await stopAudioRecording();
+    // onEnd：異常結束
+    () => {
+      if (S.reciteStatus==="listening") {
+        stopMediaRecorderAndDownload();
         S.reciteStatus="idle"; btn.classList.remove("listening"); btn.textContent="🎤"; st.textContent="點擊開始語音背誦";
+        const stopBtn = document.getElementById("recite-stop-btn");
+        if (stopBtn) stopBtn.remove();
       }
     }
   );
   if (!rec) return;
 
-  S.pendingAudioBlob = null;
-  S.recognition = rec;
-  S.reciteStatus = "listening";
-  btn.classList.add("listening"); btn.textContent="⏹"; st.textContent="麥克風準備中…";
+  // 即時文字回調（不顯示辨識內容，僅保留評分用途）
+  rec._onInterim = (_t) => { /* 不顯示即時辨識文字 */ };
 
-  // Start audio recording FIRST, then start speech recognition after mic is ready
-  startAudioRecording().then(ok => {
-    if (!ok) {
-      // Mic permission denied
-      S.reciteStatus="idle"; btn.classList.remove("listening"); btn.textContent="🎤";
-      st.textContent="無法取得麥克風權限";
-      return;
+  S.recognition = rec;
+  startMediaRecorder(); // 同步啟動 MediaRecorder
+
+  rec.start(); S.reciteStatus="listening";
+  btn.classList.add("listening"); btn.textContent="⏹"; st.textContent="錄音中…請開始背誦";
+
+  // 新增「手動停止」按鈕
+  const wrap = document.getElementById("rpanel-voice");
+  const stopBtn = document.createElement("button");
+  stopBtn.id = "recite-stop-btn";
+  stopBtn.className = "btn btn-red mt12";
+  stopBtn.textContent = "⏹ 我背完了（停止錄音）";
+  stopBtn.onclick = () => {
+    if (S.recognition) {
+      if (typeof S.recognition._stop === "function") S.recognition._stop();
+      else S.recognition.stop();
     }
-    st.textContent="錄音中…請開始背誦";
-    rec.start();
-  });
+  };
+  wrap.appendChild(stopBtn);
 }
 async function doReciteGrade(attempt) { await showReciteResult(await grade(S.text, attempt)); }
 async function showReciteResult(result) {
   const pass = result.passed;
-  await saveRecord(result.score, pass);
+  saveRecord(result.score, pass);
   const box = document.getElementById("recite-result"); box.style.display="block";
   box.innerHTML = `
     <div style="background:${pass?"var(--green-bg)":"var(--red-bg)"};border:1.5px solid ${pass?"#86efac":"#fca5a5"};border-radius:20px;padding:24px 20px">
@@ -1124,225 +1417,104 @@ function spawnConfetti() {
 function closeCelebration() {
   document.getElementById("celebration").classList.remove("show");
   document.getElementById("confetti-container").innerHTML = "";
-  showScreen("home");
+  // 只清姓名，課文保留 → 下一位學生可直接輸入姓名快速開始
   document.getElementById("home-name").value = "";
+  S.studentName = "";
+  showScreen("home");
+  renderHomeQuickStart(); // 更新首頁快速換人區塊
 }
 
-// ══ API KEY MANAGEMENT ═══════════════════════════════════════════
-function loadApiKey() {
-  try { return localStorage.getItem("ocr_api_key") || ""; } catch { return ""; }
+/** 清除 localStorage 中儲存的課文 */
+function clearSavedText() {
+  if (!confirm("確定要清除已儲存的課文嗎？")) return;
+  try {
+    localStorage.removeItem("saved_text");
+    localStorage.removeItem("saved_title");
+  } catch(e) {}
+  S.text = ""; S.title = "";
+  renderHomeQuickStart();
 }
-function onApiKeyInput() {
-  document.getElementById("apikey-saved-msg").style.display = "none";
-}
-function saveApiKey() {
-  const key = document.getElementById("apikey-input").value.trim();
-  if (!key) return;
-  try { localStorage.setItem("ocr_api_key", key); } catch {}
-  updateApiKeyBar(key);
-  document.getElementById("apikey-saved-msg").style.display = "block";
-  setTimeout(() => { document.getElementById("apikey-input-wrap").style.display = "none"; document.getElementById("apikey-chevron").textContent = "▼"; }, 1200);
-}
-function updateApiKeyBar(key) {
-  const dot = document.getElementById("apikey-status-dot");
-  const label = document.getElementById("apikey-bar-label");
-  if (!dot || !label) return;
-  if (key) {
-    dot.style.background = "var(--green)";
-    label.textContent = "🔑 API Key 已設定（點擊修改）";
+
+/** 若已有課文，在首頁顯示「換人快速開始」區塊 */
+function renderHomeQuickStart() {
+  const wrap = document.getElementById("quick-start-wrap");
+  if (!wrap) return;
+  if (S.text) {
+    wrap.style.display = "block";
+    document.getElementById("quick-title-text").textContent = S.title || "課文";
   } else {
-    dot.style.background = "var(--text3)";
-    label.textContent = "🔑 設定 Anthropic API Key（點擊展開）";
+    wrap.style.display = "none";
   }
 }
-function toggleApiKeyInput() {
-  const wrap = document.getElementById("apikey-input-wrap");
-  const chevron = document.getElementById("apikey-chevron");
-  const open = wrap.style.display === "none";
-  wrap.style.display = open ? "block" : "none";
-  chevron.textContent = open ? "▲" : "▼";
-  if (open) {
-    const saved = loadApiKey();
-    if (saved) document.getElementById("apikey-input").value = saved;
-    document.getElementById("apikey-input").focus();
-  }
-}
-// Init API key bar on load
-(function(){ updateApiKeyBar(loadApiKey()); })();
 
-// ══ PHOTO OCR ════════════════════════════════════════════════════
-async function handlePhotoUpload(event) {
+/** 快速開始：用現有課文、新姓名直接進入背誦流程 */
+function quickStart() {
+  const n = document.getElementById("home-name").value.trim();
+  if (!n) { document.getElementById("home-name").focus(); return; }
+  S.studentName = n;
+  document.getElementById("input-h2").textContent = "👋 " + n + "，選課文";
+  // 直接跳到跟讀，跳過重新選課文
+  S.round = 0;
+  initFollow();
+  showScreen("follow");
+}
+
+// ══ 功能2：拍照上傳 JS ════════════════════════════════════════════
+
+/** 處理圖片上傳：讀取檔案並顯示預覽 */
+function handlePhotoUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
-
   const reader = new FileReader();
-  reader.onload = async (e) => {
-    const base64 = e.target.result;
-    document.getElementById("photo-preview-wrap").style.display = "block";
-    document.getElementById("photo-preview-img").src = base64;
-
-    const statusWrap = document.getElementById("photo-ocr-status");
-    const statusMsg = document.getElementById("photo-ocr-msg");
-    const textarea = document.getElementById("photo-body");
-    statusWrap.style.display = "block";
-    textarea.style.display = "none";
-    statusMsg.style.color = "var(--text2)";
-    statusMsg.textContent = "⏳ AI 識字中，請稍候…";
-
-    const apiKey = loadApiKey();
-    if (!apiKey) {
-      statusMsg.textContent = "❌ 請先設定 Anthropic API Key（點擊上方藍色欄位）";
-      statusMsg.style.color = "var(--red)";
-      textarea.style.display = "block";
-      // Auto-open key input
-      const wrap = document.getElementById("apikey-input-wrap");
-      if (wrap.style.display === "none") toggleApiKeyInput();
-      return;
-    }
-
-    try {
-      const base64Data = base64.split(",")[1];
-      const mediaType = file.type && file.type.startsWith("image/") ? file.type : "image/jpeg";
-
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-          "anthropic-dangerous-direct-browser-access": "true"
-        },
-        body: JSON.stringify({
-          model: "claude-opus-4-5",
-          max_tokens: 1500,
-          messages: [{
-            role: "user",
-            content: [
-              { type: "image", source: { type: "base64", media_type: mediaType, data: base64Data } },
-              { type: "text", text: "請仔細辨識圖片中的全部中文課文或詩詞內容。直排或橫排都可以。只輸出純文字課文本身，不加任何說明、標點以外的符號、或額外標題。如果是詩詞，每句一行。" }
-            ]
-          }]
-        })
-      });
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({}));
-        const msg = err?.error?.message || `HTTP ${response.status}`;
-        if (response.status === 401) throw new Error("API Key 無效，請重新設定");
-        throw new Error(msg);
-      }
-
-      const data = await response.json();
-      const text = (data.content?.find(c => c.type === "text")?.text || "").trim();
-
-      if (!text || text.length < 2) throw new Error("未能識別出文字，請確認圖片清晰度");
-
-      textarea.value = text;
-      statusMsg.textContent = "✅ 識字完成！可修改後繼續";
-      statusMsg.style.color = "var(--green-d)";
-      textarea.style.display = "block";
-    } catch (err) {
-      statusMsg.textContent = "❌ " + (err.message || "識字失敗，請手動輸入課文");
-      statusMsg.style.color = "var(--red)";
-      textarea.style.display = "block";
-    }
+  reader.onload = e => {
+    // 顯示預覽圖片
+    document.getElementById("photo-preview-img").src = e.target.result;
+    document.getElementById("photo-preview").style.display = "block";
   };
   reader.readAsDataURL(file);
 }
 
-// Drag & drop
+/** 移除已上傳的圖片，重置預覽區 */
+function removePhoto() {
+  document.getElementById("photo-preview-img").src = "";
+  document.getElementById("photo-preview").style.display = "none";
+  document.getElementById("photo-input").value = ""; // 清空 file input
+}
+
+// 為上傳按鈕加上 hover 效果（純 JS 方式，避免影響現有 CSS）
 document.addEventListener("DOMContentLoaded", () => {
-  const drop = document.getElementById("photo-drop-area");
-  if (!drop) return;
-  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("dragover"); });
-  drop.addEventListener("dragleave", () => drop.classList.remove("dragover"));
-  drop.addEventListener("drop", e => {
-    e.preventDefault(); drop.classList.remove("dragover");
-    const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith("image/")) {
-      const dt = new DataTransfer(); dt.items.add(file);
-      document.getElementById("photo-file-input").files = dt.files;
-      handlePhotoUpload({ target: { files: dt.files } });
-    }
-  });
-});
-
-// ══ AUDIO RECORDING ══════════════════════════════════════════════
-let mediaRecorder = null;
-let audioChunks = [];
-let currentAudioPlaying = null;
-let audioStopResolve = null;  // promise resolver for when recording truly stops
-
-async function startAudioRecording() {
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    audioChunks = [];
-    // Prefer webm, fallback to whatever browser supports
-    const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-      ? "audio/webm;codecs=opus"
-      : MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm"
-      : MediaRecorder.isTypeSupported("audio/ogg") ? "audio/ogg"
-      : "";
-    mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-    mediaRecorder.onstop = () => {
-      stream.getTracks().forEach(t => t.stop());
-      const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
-      S.pendingAudioBlob = blob;
-      if (audioStopResolve) { audioStopResolve(); audioStopResolve = null; }
-    };
-    mediaRecorder.start(200); // collect data every 200ms for reliability
-    return true;
-  } catch { return false; }
-}
-
-function stopAudioRecording() {
-  return new Promise(resolve => {
-    if (!mediaRecorder || mediaRecorder.state === "inactive") { resolve(); return; }
-    audioStopResolve = resolve;
-    // Request any remaining buffered data before stopping
-    try { mediaRecorder.requestData(); } catch {}
-    mediaRecorder.stop();
-  });
-}
-
-function blobToBase64(blob) {
-  return new Promise(res => {
-    const r = new FileReader();
-    r.onload = () => res(r.result);
-    r.readAsDataURL(blob);
-  });
-}
-
-function playAudioRecord(idx) {
-  const rec = records[idx];
-  if (!rec || !rec.audioData) return;
-  // Stop any currently playing
-  if (currentAudioPlaying) {
-    currentAudioPlaying.pause();
-    currentAudioPlaying = null;
-    document.querySelectorAll(".audio-play-btn").forEach(b => {
-      b.innerHTML = "▶ 播放"; b.classList.remove("playing");
+  const btn = document.getElementById("photo-upload-btn");
+  if (btn) {
+    btn.addEventListener("mouseover", () => {
+      btn.style.borderColor = "var(--primary)";
+      btn.style.background  = "var(--primary-bg)";
+      btn.style.color       = "var(--primary)";
+    });
+    btn.addEventListener("mouseout", () => {
+      btn.style.borderColor = "var(--border)";
+      btn.style.background  = "#fafcff";
+      btn.style.color       = "var(--text2)";
     });
   }
-  const btn = document.getElementById("play-btn-" + idx);
-  if (btn && btn.classList.contains("was-playing")) { btn.classList.remove("was-playing"); return; }
-
-  const audio = new Audio(rec.audioData);
-  currentAudioPlaying = audio;
-  if (btn) { btn.innerHTML = "⏹ 停止"; btn.classList.add("playing"); }
-  audio.play().catch(() => {
-    if (btn) { btn.innerHTML = "▶ 播放"; btn.classList.remove("playing"); }
-  });
-  audio.onended = () => {
-    if (btn) { btn.innerHTML = "▶ 播放"; btn.classList.remove("playing"); }
-    currentAudioPlaying = null;
-  };
-}
+});
 
 // ══ INIT ══════════════════════════════════════════════════════════
+// 從 localStorage 還原上次課文（頁面重開後自動載入）
+(function restoreSavedText() {
+  try {
+    const savedText  = localStorage.getItem("saved_text");
+    const savedTitle = localStorage.getItem("saved_title");
+    if (savedText && savedText.length >= 4) {
+      S.text  = savedText;
+      S.title = savedTitle || "課文";
+    }
+  } catch(e) {}
+})();
+
 initAuthorDropdown();
 renderPoemGrid();
+// 若有已儲存的課文，首頁顯示快速換人區塊
+renderHomeQuickStart();
 </script>
 </body>
 </html>
